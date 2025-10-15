@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AWS Cloud Quest — Quiz Adventure</title>
+  <style>
+    :root{
+      --bg:#0b1020; --panel:#121933; --panel-2:#0f1630; --text:#f4f7ff; --muted:#a9b3d1;
+      --accent:#7c5cff; --accent-2:#18c9ff; --good:#2dd4bf; --bad:#ff6b6b;
+      --card:#141c3a; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial,'Noto Sans',sans-serif;background: radial-gradient(1200px 800px at 20% -10%,#1a2250,transparent), linear-gradient(180deg,#0b1020 0%,#0a0f1d 100%); color:var(--text)}
+    .container{max-width:1100px;margin:0 auto;padding:28px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:var(--shadow);display:grid;place-items:center;font-weight:800}
+    h1{font-size:20px;margin:0}
+    .card{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid #1f2a54;border-radius:20px;box-shadow:var(--shadow)}
+    .intro,.game,.finish{padding:26px}
+    .grid{display:grid;gap:18px}
+    .cols-2{grid-template-columns:1.1fr .9fr}
+    @media (max-width:900px){.cols-2{grid-template-columns:1fr}}
+    .map{padding:18px;border-radius:16px;background:linear-gradient(180deg,#0d1430,#0a1026);border:1px solid #1e274d}
+    .regions{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+    .badge{padding:10px 12px;border-radius:14px;background:#0f1734;border:1px solid #27305d;text-align:center;font-size:12px;color:var(--muted)}
+    .badge.active{outline:2px solid var(--accent-2);color:#e8f7ff;box-shadow:0 0 0 4px rgba(24,201,255,.08)}
+    .progress{height:10px;border-radius:99px;background:#101735;border:1px solid #1f2a54;overflow:hidden}
+    .bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s ease}
+    .panel{padding:18px;border-radius:16px;background:var(--card);border:1px solid #233063}
+    .q{font-size:18px;line-height:1.35;margin:0 0 8px}
+    .choices{display:grid;gap:10px;margin-top:14px}
+    .choice{padding:14px 15px;border-radius:14px;background:#0f1633;border:1px solid #26315f;cursor:pointer;transition:.15s}
+    .choice:hover{transform:translateY(-1px);border-color:#3a4a88}
+    .choice.correct{border-color:var(--good);box-shadow:0 0 0 3px rgba(45,212,191,.15)}
+    .choice.wrong{border-color:var(--bad);box-shadow:0 0 0 3px rgba(255,107,107,.15)}
+    .controls{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+    button{appearance:none;border:0;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#081024;padding:12px 16px;border-radius:12px;font-weight:700;cursor:pointer;box-shadow:var(--shadow)}
+    .btn-ghost{background:#0f1634;border:1px solid #2a3466;color:#cfe6ff}
+    .muted{color:var(--muted)}
+    .score{font-weight:800}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border-radius:999px;background:#0f1736;border:1px solid #2a376e;color:#cfe6ff;font-size:13px}
+    input[type=text]{width:100%;padding:12px 13px;border-radius:12px;border:1px solid #2a3466;background:#0d1432;color:#e8eeff}
+    .hint{margin-top:10px;font-size:14px;color:#b7c3ea}
+    footer{margin-top:24px;color:#8ea4e1;font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">AWS</div>
+        <div>
+          <h1>AWS Cloud Quest — Quiz Adventure</h1>
+          <div class="muted">Answer correctly to travel across regions and reach the Mastery Summit.</div>
+        </div>
+      </div>
+      <div class="pill"><span id="regionLabel">AWS Base Camp</span> • <span>Score: <span class="score" id="score">0</span></span></div>
+    </header>
+
+    <!-- INTRO -->
+    <section class="card intro" id="intro">
+      <div class="grid cols-2">
+        <div class="panel">
+          <h2 style="margin:0 0 8px">Welcome, Explorer!</h2>
+          <p>Type your name, pick a difficulty, and begin your quest through AWS regions. Each correct answer moves you forward. Missed one? You’ll get a hint and can try again.</p>
+          <div class="grid" style="margin-top:14px">
+            <label>Player name
+              <input id="playerName" type="text" placeholder="e.g., Ray" />
+            </label>
+            <div>
+              Difficulty:
+              <div class="controls">
+                <button class="btn-ghost" data-diff="easy">Easy</button>
+                <button class="btn-ghost" data-diff="normal">Normal</button>
+                <button class="btn-ghost" data-diff="hard">Hard</button>
+              </div>
+            </div>
+            <div class="controls">
+              <button id="startBtn">Start Quest</button>
+              <button id="shuffleBtn" class="btn-ghost">Shuffle Questions</button>
+            </div>
+          </div>
+          <div class="hint">Tip: On <b>Easy</b>, you’ll see 4 options. <b>Normal</b> mixes in some short answers. <b>Hard</b> hides choices and expects concise answers.</div>
+        </div>
+        <div class="map">
+          <div class="muted">World Map</div>
+          <div class="regions" id="regions">
+            <div class="badge active" data-r="0">Base Camp</div>
+            <div class="badge" data-r="1">North America</div>
+            <div class="badge" data-r="2">Europe</div>
+            <div class="badge" data-r="3">Asia Pacific</div>
+            <div class="badge" data-r="4">Summit</div>
+          </div>
+          <div style="margin-top:14px" class="progress"><div class="bar" id="bar"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section class="card game" id="game" style="display:none">
+      <div class="grid cols-2">
+        <div class="panel">
+          <div class="muted" id="qCounter">Question 1</div>
+          <h2 class="q" id="question">Loading…</h2>
+          <div id="choices" class="choices"></div>
+          <div id="shortAnswerWrap" style="display:none;margin-top:10px">
+            <input id="shortAnswer" type="text" placeholder="Type your answer" />
+          </div>
+          <div class="controls">
+            <button id="submitBtn">Submit</button>
+            <button id="skipBtn" class="btn-ghost">Skip</button>
+            <button id="hintBtn" class="btn-ghost">Hint</button>
+          </div>
+          <div id="feedback" class="hint"></div>
+        </div>
+        <div class="panel">
+          <h3 style="margin:0 0 8px">Quest Log</h3>
+          <div id="log" style="height:320px;overflow:auto;border-radius:12px;background:#0d1330;border:1px solid #242e5f;padding:10px"></div>
+          <div class="grid" style="margin-top:12px">
+            <button id="prevBtn" class="btn-ghost">◀ Previous</button>
+            <button id="nextBtn" class="btn-ghost">Next ▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINISH -->
+    <section class="card finish" id="finish" style="display:none">
+      <h2>You reached the <span style="color:var(--accent-2)">AWS Mastery Summit</span>! 🏔️</h2>
+      <p>Great job, <b id="playerOut"></b>! Final score: <b id="finalScore"></b> / <span id="totalQs"></span>.</p>
+      <div class="controls">
+        <button id="playAgain">Play Again</button>
+        <button id="exportBtn" class="btn-ghost">Export Results (JSON)</button>
+      </div>
+      <footer>Questions adapted from your study file. Built as a single‑file game you can host anywhere (just open this HTML). H&C Cleaning Solutions — have fun learning!</footer>
+    </section>
+  </div>
+
+  <script>
+    // --- DATA --------------------------------------------------------------
+    const QUESTIONS = [
+      { q: 'What is AWS primarily used for?', type:'text', answer:['cloud computing','storage','computing power','databases'], hint:'Think: on‑demand IT resources over the internet.' },
+      { q: 'Which is a key benefit of using AWS?', type:'mc', choices:['Unlimited on-premises servers','Pay-as-you-go pricing','Fixed long-term contracts','Only supports Windows applications'], answer:'Pay-as-you-go pricing', hint:'You pay only for what you use.' },
+      { q: 'In AWS, what does a Region refer to?', type:'text', answer:['geographical area','multiple availability zones','azs'], hint:'Geo area containing multiple isolated AZs.' },
+      { q: 'Which AWS service provides scalable computing capacity (virtual servers)?', type:'mc', choices:['Amazon S3','Amazon EC2','Amazon RDS','AWS Lambda'], answer:'Amazon EC2', hint:'Elastic Compute…' },
+      { q: 'Main function of Amazon S3?', type:'text', answer:['object storage','store and retrieve data','s3 storage'], hint:'Simple Storage Service.' },
+      { q: 'Shared Responsibility Model: who secures the cloud vs in the cloud?', type:'text', answer:['aws secures the cloud; customer secures in the cloud','aws: of the cloud; customer: in the cloud'], hint:'Split responsibilities.' },
+      { q: 'Which are parts of the security triad (CIA)?', type:'mc', choices:['Confidentiality','Availability','Integrity','All of the above'], answer:'All of the above', hint:'CIA.' },
+      { q: 'Which service provides scalable virtual servers?', type:'mc', choices:['Amazon EC2','Amazon S3','Amazon DynamoDB','AWS CloudTrail'], answer:'Amazon EC2', hint:'Elastic Compute Cloud.' },
+      { q: 'Purpose of Amazon VPC?', type:'text', answer:['isolated virtual network','provision isolated section','define networking resources'], hint:'Your own logically isolated cloud network.' },
+      { q: 'In a VPC, what does a route table do?', type:'text', answer:['directs network traffic','routing rules'], hint:'Decides where packets go.' },
+      { q: 'Block-level storage typically used with EC2?', type:'mc', choices:['Amazon S3','Amazon EBS','Amazon Glacier','Amazon DynamoDB'], answer:'Amazon EBS', hint:'Elastic Block Store.' },
+      { q: 'RDS vs DynamoDB — key difference?', type:'text', answer:['rds relational','dynamodb nosql','relational vs nosql'], hint:'SQL vs NoSQL.' },
+      { q: 'Tool to estimate cloud costs before deploying?', type:'text', answer:['aws pricing calculator','pricing calculator'], hint:'Official AWS estimator.' },
+      { q: 'What best describes elasticity in AWS?', type:'mc', choices:['Long-term contracts','Auto scale up or down','Restrict to on-prem','Guarantee 100% uptime'], answer:'Auto scale up or down', hint:'Scale with demand.' },
+      { q: 'Service for monitoring/metrics/logs dashboards?', type:'mc', choices:['AWS CloudWatch','AWS CloudFormation','Amazon EC2','Amazon RDS'], answer:'AWS CloudWatch', hint:'Metrics & alarms.' },
+      { q: 'Which pricing model lets you pay only for what you use?', type:'text', answer:['pay as you go','on-demand'], hint:'Utility style.' },
+      { q: 'Main benefit of AWS Cost Explorer?', type:'text', answer:['visualize and manage costs','understand usage'], hint:'Trends & breakdowns.' },
+      { q: 'Which pricing model offers discounts for 1–3 year commitment?', type:'mc', choices:['On-Demand','Reserved Instances','Free Tier','Spot Instances'], answer:'Reserved Instances', hint:'Commit and save.' },
+      { q: 'Best use case for Spot Instances?', type:'text', answer:['flexible fault tolerant workloads','interruptible workloads'], hint:'Spare capacity at discount.' },
+      { q: 'Which support plan gives 24/7 access to engineers (phone/chat/email)?', type:'mc', choices:['Basic','Developer','Business','Enterprise'], answer:'Business', hint:'24/7 production support.' },
+      { q: 'What is included in the AWS Free Tier (generally)?', type:'text', answer:['limited services free for 12 months','750 hours t2.micro','5 gb s3'], hint:'12‑month intro usage.' },
+      { q: 'Tool to estimate savings migrating to AWS?', type:'text', answer:['tco calculator','total cost of ownership'], hint:'Migration savings estimator.' },
+      { q: 'Advantage of consolidated billing in AWS Organizations?', type:'text', answer:['combine usage','single bill','volume discounts'], hint:'Pooled usage.' },
+      { q: 'Which AWS support plan is free for all customers?', type:'mc', choices:['Basic','Developer','Business','Enterprise'], answer:'Basic', hint:'Free tier of support.' },
+      { q: 'Which service gives optimization recommendations (cost, performance, security)?', type:'text', answer:['trusted advisor','aws trusted advisor'], hint:'Best‑practice checks.' },
+      { q: 'AWS Artifact is primarily used for…', type:'text', answer:['compliance reports','security documentation','soc, iso'], hint:'Download compliance docs.' },
+      { q: 'In Shared Responsibility, who manages IAM users/groups/roles?', type:'text', answer:['customer','you do'], hint:'Customer side.' },
+      { q: 'Which service records API calls for auditing?', type:'mc', choices:['Amazon CloudWatch','AWS CloudTrail','AWS Config','AWS Shield'], answer:'AWS CloudTrail', hint:'Account activity history.' },
+      { q: 'Main purpose of IAM roles?', type:'text', answer:['temporary permissions','no long-term credentials'], hint:'Assumable identities.' },
+      { q: 'Service that protects web apps against SQLi/XSS?', type:'text', answer:['aws waf','web application firewall'], hint:'Layer 7 protection.' },
+      { q: 'Security group vs Network ACL?', type:'text', answer:['sg stateful; nacl stateless','instance vs subnet'], hint:'Stateful vs stateless.' },
+      { q: 'Which service provides DDoS protection?', type:'mc', choices:['AWS Shield','AWS GuardDuty','Amazon Inspector','AWS Config'], answer:'AWS Shield', hint:'Managed DDoS.' },
+      { q: 'AWS Cognito provides…', type:'text', answer:['user authentication','authorization','user pools'], hint:'Auth for apps.' },
+      { q: 'Which service continuously monitors for malicious activity?', type:'text', answer:['amazon guardduty','guardduty'], hint:'Intelligent threat detection.' },
+      { q: 'IAM password policies enforce…', type:'text', answer:['min length complexity expiration','password requirements'], hint:'Security parameters.' },
+      { q: 'Main purpose of Auto Scaling?', type:'text', answer:['adjust number of ec2 instances','scale based on demand'], hint:'Automatic capacity right‑sizing.' },
+      { q: 'Service that distributes traffic across instances?', type:'mc', choices:['AWS CloudFormation','Amazon CloudFront','Elastic Load Balancing (ELB)','Amazon S3'], answer:'Elastic Load Balancing (ELB)', hint:'Spread the load.' },
+      { q: 'JSON is commonly used in AWS for…', type:'text', answer:['iam policies','config files','cloudformation templates'], hint:'Structured config/policy language.' },
+      { q: 'Which EBS volume type maximizes transactional DB performance?', type:'mc', choices:['Magnetic','General Purpose SSD (gp2/gp3)','Provisioned IOPS SSD (io1/io2)','Cold HDD'], answer:'Provisioned IOPS SSD (io1/io2)', hint:'High IOPS.' },
+      { q: 'Main purpose of AWS CloudFormation?', type:'text', answer:['infrastructure as code','model and provision resources'], hint:'Templates define stacks.' },
+      { q: 'Which service securely delivers data/apps/videos globally with low latency?', type:'text', answer:['amazon cloudfront','cloudfront','cdn'], hint:'Edge network CDN.' },
+      { q: 'When launching EC2, which defines OS & preinstalled software?', type:'mc', choices:['Elastic Load Balancer','Auto Scaling group','Amazon Machine Image (AMI)','Security Group'], answer:'Amazon Machine Image (AMI)', hint:'Golden image.' },
+      { q: 'Purpose of security groups for EC2?', type:'text', answer:['virtual firewall','control inbound outbound'], hint:'Instance‑level rules.' },
+      { q: 'Which storage is object-based with virtually unlimited capacity?', type:'mc', choices:['Amazon EBS','Amazon S3','Amazon RDS','Amazon DynamoDB'], answer:'Amazon S3', hint:'Buckets & objects.' },
+      { q: 'One key benefit of CloudFormation over manual setup?', type:'text', answer:['consistent repeatable deployments','reduce human error'], hint:'Automate infra.' },
+      { q: 'Service to migrate databases quickly and securely to AWS?', type:'text', answer:['aws dms','database migration service'], hint:'Heterogeneous migrations.' },
+      { q: 'Event-driven code without managing servers?', type:'mc', choices:['Amazon EC2','AWS Lambda','Amazon RDS','AWS CloudTrail'], answer:'AWS Lambda', hint:'Serverless functions.' },
+      { q: 'Amazon CloudWatch Logs allows you to…', type:'text', answer:['monitor store access logs','near real-time'], hint:'Centralize log events.' },
+      { q: 'Fully managed data warehouse for SQL over large datasets?', type:'text', answer:['amazon redshift','redshift'], hint:'Columnar MPP.' },
+      { q: 'Purpose of Amazon Route 53?', type:'text', answer:['dns web service','route user requests'], hint:'Authoritative DNS + health checks.' },
+      { q: 'S3 storage class for archival data (low cost, high durability)?', type:'mc', choices:['S3 Standard','Amazon EBS','Amazon Glacier','Amazon DynamoDB'], answer:'Amazon Glacier', hint:'Cold archive.' },
+      { q: 'Managed container orchestration for Docker?', type:'text', answer:['amazon ecs','ecs'], hint:'Run containers at scale.' },
+      { q: 'Horizontal vs Vertical scaling — difference?', type:'text', answer:['add instances vs bigger instance','scale out vs scale up'], hint:'Breadth vs depth.' },
+      { q: 'Centralized governance and management across multiple accounts?', type:'text', answer:['aws organizations','organizations'], hint:'Multi‑account control.' },
+      { q: 'Purpose of the AWS Well‑Architected Framework?', type:'text', answer:['best practices guidance','reliable secure efficient cost-effective'], hint:'Pillars of good architecture.' },
+    ];
+
+    // --- STATE -------------------------------------------------------------
+    let idx = 0; let score = 0; let difficulty = 'normal'; let shuffled = false; let log = [];
+
+    function $(id){ return document.getElementById(id); }
+    const els = {
+      intro: $('intro'), game: $('game'), finish: $('finish'),
+      question: $('question'), choices: $('choices'), qCounter: $('qCounter'),
+      score: $('score'), bar: $('bar'), regionLabel: $('regionLabel'),
+      shortWrap: $('shortAnswerWrap'), shortInput: $('shortAnswer'),
+      feedback: $('feedback'), log: $('log'), playerOut: $('playerOut'), finalScore: $('finalScore'), totalQs: $('totalQs')
+    };
+
+    function updateRegion(){
+      const pct = (idx / QUESTIONS.length);
+      els.bar.style.width = `${Math.round(pct*100)}%`;
+      const region = pct >= .99 ? 4 : pct >= .66 ? 3 : pct >= .33 ? 2 : pct > 0 ? 1 : 0;
+      const labels = ['AWS Base Camp','North America','Europe','Asia Pacific','Mastery Summit'];
+      els.regionLabel.textContent = labels[region];
+      document.querySelectorAll('.badge').forEach((b,i)=>{
+        b.classList.toggle('active', i===region);
+      });
+    }
+
+    function render(){
+      updateRegion();
+      const q = QUESTIONS[idx];
+      els.qCounter.textContent = `Question ${idx+1} of ${QUESTIONS.length}`;
+      els.question.textContent = q.q;
+      els.feedback.textContent = '';
+      els.shortWrap.style.display = 'none';
+      els.shortInput.value = '';
+      els.choices.innerHTML = '';
+
+      const showChoices = q.type==='mc' || (difficulty==='easy' && q.choices);
+      if(showChoices){
+        let options = q.choices ? [...q.choices] : [];
+        if(q.type==='text' && !options.length){
+          options = synthesizeChoices(q);
+        }
+        shuffle(options).forEach(opt => {
+          const div = document.createElement('div');
+          div.className = 'choice';
+          div.textContent = opt;
+          div.onclick = ()=> submitAnswer(opt);
+          els.choices.appendChild(div);
+        });
+      } else {
+        els.shortWrap.style.display = 'block';
+      }
+    }
+
+    function synthesizeChoices(q){
+      const correct = Array.isArray(q.answer) ? q.answer[0] : q.answer;
+      const pool = [
+        'Long-term contracts','On-prem only','100% uptime guarantee','Manual scaling',
+        'Block storage','Object storage','Relational DB','NoSQL DB',
+        'VPC','S3','EC2','Lambda','CloudFront','CloudWatch','CloudTrail'
+      ];
+      const distractors = shuffle(pool.filter(p => typeof correct==='string' && !correct.toLowerCase().includes(p.toLowerCase()))).slice(0,3);
+      return shuffle([correct, ...distractors]);
+    }
+
+    function submitAnswer(value){
+      const q = QUESTIONS[idx];
+      let correct = false;
+      if(q.type==='mc'){
+        correct = String(value).trim().toLowerCase() === String(q.answer).trim().toLowerCase();
+      } else {
+        const val = (value ?? els.shortInput.value).trim().toLowerCase();
+        if(Array.isArray(q.answer)){
+          correct = q.answer.some(a => val.includes(String(a).toLowerCase()));
+        } else {
+          correct = val === String(q.answer).toLowerCase() || val.includes(String(q.answer).toLowerCase());
+        }
+      }
+
+      if(q.type==='mc'){
+        [...els.choices.children].forEach(ch => {
+          const isCorrect = ch.textContent.trim().toLowerCase() === String(q.answer).trim().toLowerCase();
+          ch.classList.add(isCorrect? 'correct':'wrong');
+          ch.style.pointerEvents = 'none';
+        });
+      }
+
+      if(correct){
+        score += 1; els.score.textContent = score;
+        els.feedback.innerHTML = `✅ Correct!`;
+        log.push({i:idx+1, result:'✅', q:q.q});
+        setTimeout(next, 550);
+      } else {
+        els.feedback.innerHTML = `❌ Not quite. <span class="muted">Hint: ${q.hint||'Review the concept and try again.'}</span>`;
+        log.push({i:idx+1, result:'❌', q:q.q});
+        renderLog();
+      }
+    }
+
+    function next(){
+      idx++;
+      if(idx>=QUESTIONS.length){
+        finish();
+      } else { render(); renderLog(); }
+    }
+
+    function prev(){ idx = Math.max(0, idx-1); render(); }
+
+    function finish(){
+      els.game.style.display = 'none';
+      els.finish.style.display = 'block';
+      $('playerOut').textContent = ($('playerName').value||'Explorer');
+      $('finalScore').textContent = score;
+      $('totalQs').textContent = QUESTIONS.length;
+      updateRegion();
+    }
+
+    function renderLog(){
+      els.log.innerHTML = log.map(e => `<div class="muted">${e.result} Q${e.i}: ${escapeHtml(e.q)}</div>`).join('');
+      els.log.scrollTop = els.log.scrollHeight;
+    }
+
+    function shuffle(arr){ return [...arr].sort(()=>Math.random()-.5); }
+    function escapeHtml(s){ return s.replace(/[&<>\"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m])); }
+
+    // --- EVENTS ------------------------------------------------------------
+    $('startBtn').onclick = () => {
+      els.intro.style.display = 'none';
+      els.game.style.display = 'block';
+      idx = 0; score = 0; els.score.textContent = 0; log = []; render(); renderLog();
+    };
+    $('shuffleBtn').onclick = () => { QUESTIONS.sort(()=>Math.random()-.5); alert('Questions shuffled!'); };
+    document.querySelectorAll('[data-diff]').forEach(b=> b.onclick = ()=>{ difficulty = b.dataset.diff; alert(`Difficulty set to ${difficulty.toUpperCase()}`);} );
+
+    $('submitBtn').onclick = () => submitAnswer();
+    $('hintBtn').onclick = () => { const q = QUESTIONS[idx]; els.feedback.innerHTML = `💡 Hint: ${q.hint||'Think fundamentals.'}`; };
+    $('skipBtn').onclick = next;
+    $('prevBtn').onclick = prev;
+    $('nextBtn').onclick = next;
+
+    $('playAgain').onclick = () => { els.finish.style.display='none'; els.intro.style.display='block'; };
+    $('exportBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify({player: $('playerName').value||'Explorer', score, total: QUESTIONS.length, log},null,2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='aws-cloud-quest-results.json'; a.click(); URL.revokeObjectURL(url);
+    };
+
+    document.addEventListener('keydown', (e)=>{
+      if(e.key==='Enter' && els.game.style.display!=='none') submitAnswer();
+    });
+  </script>
+</body>
+</html>
